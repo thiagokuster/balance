@@ -490,6 +490,10 @@ function Page() {
                 value={valor?.amount ?? ""}
                 onChange={(e) => valor && setValor({ ...valor, amount: e.target.value })}
               />
+              <p className="text-xs text-muted-foreground">
+                Este número é o valor antes do aporte ou do resgate deste mesmo dia. Se ele já
+                incluir esse movimento, o mesmo valor entra de novo.
+              </p>
             </div>
             <div className="grid gap-1.5">
               <Label>Data</Label>
