@@ -202,9 +202,8 @@ describe("saída e cabeçalhos", () => {
 
   it("autoriza só o script de arranque com um nonce, sem liberar script solto", () => {
     const policy = securityHeaders("https://saldo.local/", true, "abc123");
-    const script = policy["Content-Security-Policy"]
-      .split("; ")
-      .find((part) => part.startsWith("script-src"));
+    const csp = policy["Content-Security-Policy"] ?? "";
+    const script = csp.split("; ").find((part) => part.startsWith("script-src"));
     expect(script).toBe("script-src 'self' 'nonce-abc123'");
     const html = stampInlineScriptNonce(
       '<script src="/app.js"></script><script data-x="">start</script>',
