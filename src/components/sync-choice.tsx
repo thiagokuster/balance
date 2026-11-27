@@ -110,7 +110,9 @@ export function SyncChoice({ open, onClose }: { open: boolean; onClose: () => vo
         <p className="mt-1">{versionLine(`Arquivo (${when(exportedAt)})`, remote)}</p>
       ) : payload ? (
         <form onSubmit={(e) => void reveal(e)} className="mt-3 grid max-w-sm gap-2">
-          <p>Arquivo de {when(exportedAt)}. Informe a senha para ver essa versão antes de escolher.</p>
+          <p>
+            Arquivo de {when(exportedAt)}. Informe a senha para ver essa versão antes de escolher.
+          </p>
           <Label htmlFor="sync-choice-password">Senha do arquivo</Label>
           <Input
             id="sync-choice-password"
