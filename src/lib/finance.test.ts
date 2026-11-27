@@ -114,6 +114,18 @@ describe("finance rules", () => {
     };
     expect(investmentValue(inv)).toBe(160);
   });
+  it("includes same-day contribution and redemption with the last valuation", () => {
+    const inv: Investment = {
+      id: "i",
+      name: "CDB",
+      kind: "fixa",
+      contributions: [{ date: "2026-02-01", amount: 50 }],
+      redemptions: [{ date: "2026-02-01", amount: 20 }],
+      history: [{ date: "2026-02-01", value: 100 }],
+    };
+    // Quote is the base; same-day movements adjust it so net worth stays stable.
+    expect(investmentValue(inv)).toBe(130);
+  });
   it("warns when a category reaches 80% of its limit and projects recurring items", () => {
     const state: FinanceState = { ...base, categoryLimits: { Lazer: 100 }, monthlyBudget: 0 };
     expect(spendingAlerts(state, "2026-10").map((a) => a.name)).toContain("Lazer");

@@ -90,7 +90,7 @@ export function noteLinkedRevision(exportedAt: string) {
   localStorage.setItem(SEEN_KEY, exportedAt);
 }
 
-function reportSyncConflict() {
+export function signalSyncConflict() {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new Event("saldo-sync-conflict"));
 }
@@ -146,8 +146,8 @@ async function permitted(handle: SyncHandle, ask: boolean) {
 
 let linkedWrites: Promise<unknown> = Promise.resolve();
 
-async function writeHandle(handle: SyncHandle) {
-  const run = linkedWrites.then(() => writeLinkedFile(handle));
+async function writeHandle(handle: SyncHandle, force = false) {
+  const run = linkedWrites.then(() => writeLinkedFile(handle, force));
   linkedWrites = run.then(
     () => undefined,
     () => undefined,
@@ -155,7 +155,7 @@ async function writeHandle(handle: SyncHandle) {
   return run;
 }
 
-async function writeLinkedFile(handle: SyncHandle) {
+async function writeLinkedFile(handle: SyncHandle, force = false) {
   const raw = storageSnapshot();
   if (!raw) return;
   let json: unknown;
@@ -165,18 +165,27 @@ async function writeLinkedFile(handle: SyncHandle) {
     return;
   }
   if (!isEncryptedVault(json)) return;
-  let fileText: string;
-  try {
-    fileText = await (await handle.getFile()).text();
-  } catch {
-    throw new Error("sync-conflict");
-  }
   const exportedAt = new Date().toISOString();
-  const decision = decideLinkedWrite(raw, fileText, seenRevision(), exportedAt);
-  if (decision === "skip") return;
-  if (decision === "conflict") throw new Error("sync-conflict");
+  if (!force) {
+    let fileText: string;
+    try {
+      fileText = await (await handle.getFile()).text();
+    } catch {
+      throw new Error("sync-conflict");
+    }
+    const decision = decideLinkedWrite(raw, fileText, seenRevision(), exportedAt);
+    if (decision === "skip") return;
+    if (decision === "conflict") throw new Error("sync-conflict");
+    const writable = await handle.createWritable();
+    await writable.write(decision.body);
+    await writable.close();
+    noteLinkedRevision(exportedAt);
+    return;
+  }
+  const body = envelopeFromStorage(raw, exportedAt);
+  if (!body) return;
   const writable = await handle.createWritable();
-  await writable.write(decision.body);
+  await writable.write(body);
   await writable.close();
   noteLinkedRevision(exportedAt);
 }
@@ -211,9 +220,25 @@ export async function pushLinkedSync() {
     if (!handle || !(await permitted(handle, false))) return;
     await writeHandle(handle);
   } catch (error) {
-    if (error instanceof Error && error.message === "sync-conflict") reportSyncConflict();
+    if (error instanceof Error && error.message === "sync-conflict") signalSyncConflict();
     /* the copy in this browser was already saved */
   }
+}
+
+/** Overwrites the linked file with this browser after the person chooses it. */
+export async function keepThisDeviceOnLinkedFile() {
+  const handle = await currentHandle();
+  if (!handle || !(await permitted(handle, true))) return false;
+  await writeHandle(handle, true);
+  return true;
+}
+
+export async function linkedFilePreview() {
+  const text = await readLinkedSync();
+  if (!text) return null;
+  const parsed = readBackup(text);
+  if (!parsed || parsed.kind !== "sealed") return null;
+  return { exportedAt: parsed.exportedAt ?? "", payload: parsed.payload };
 }
 
 export async function readLinkedSync() {

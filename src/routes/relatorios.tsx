@@ -45,7 +45,7 @@ import {
   linkedFileIsNewer,
   noteLinkedRevision,
   readLinkedSync,
-  SYNC_CONFLICT_MESSAGE,
+  signalSyncConflict,
   SYNC_PASSWORD_MESSAGE,
 } from "@/lib/device-sync";
 
@@ -218,7 +218,7 @@ function Page() {
         return;
       }
       if (error instanceof Error && error.message === "sync-conflict") {
-        toast.error(SYNC_CONFLICT_MESSAGE);
+        signalSyncConflict();
         return;
       }
       toast.error("Não foi possível vincular o arquivo. Use Backup e Restaurar.");
@@ -272,9 +272,10 @@ function Page() {
         <p className="mt-2 text-sm text-muted-foreground">
           O Saldo não envia lançamentos para um servidor. O backup criptografado pode ficar numa
           pasta do Drive, OneDrive ou Dropbox e ser restaurado no outro aparelho. Vincular esse
-          arquivo, para ele acompanhar as mudanças, exige a senha do aplicativo. Se ele mudar em
-          outro aparelho, este navegador não grava por cima. Se o arquivo escolhido já tiver dados,
-          o vínculo fica criado, mas a gravação espera Trazer arquivo vinculado.
+          arquivo, para ele acompanhar as mudanças, exige a senha do aplicativo. O arquivo não junta
+          duas versões: dois aparelhos editando ao mesmo tempo ficam com uma só. Quando o arquivo
+          está mais novo, o topo da tela mostra as duas para você escolher. Se o arquivo escolhido
+          já tiver dados, o vínculo fica criado, mas a gravação espera Trazer arquivo vinculado.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {canLinkSyncFile() && (
@@ -287,9 +288,12 @@ function Page() {
           </Button>
         </div>
         {newerSync && (
-          <p className="mt-3 text-sm">
-            O arquivo vinculado está mais novo que os dados deste navegador.
-          </p>
+          <div className="mt-3 text-sm">
+            <p>O arquivo vinculado está mais novo que os dados deste navegador.</p>
+            <Button className="mt-2" variant="outline" onClick={() => signalSyncConflict()}>
+              Comparar versões
+            </Button>
+          </div>
         )}
       </div>
       <Dialog open={askExportPassword} onOpenChange={setAskExportPassword}>

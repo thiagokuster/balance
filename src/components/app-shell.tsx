@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeftRight,
   Calendar,
@@ -18,9 +18,10 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { lockSession, useBackupReminder, useNeedsOnboarding, useVaultStatus } from "@/lib/finance";
-import { SYNC_CONFLICT_MESSAGE } from "@/lib/device-sync";
+import { linkedFileIsNewer } from "@/lib/device-sync";
 import { LockScreen, PrivacyButton } from "@/components/privacy-lock";
 import { Onboarding } from "@/components/onboarding";
+import { SyncChoice } from "@/components/sync-choice";
 
 const groups = [
   {
@@ -68,6 +69,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const needsOnboarding = useNeedsOnboarding();
   const backupStale = useBackupReminder();
   const [hideBackup, setHideBackup] = useState(false);
+  const [syncChoice, setSyncChoice] = useState(false);
+  const syncDismissed = useRef(false);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   useEffect(() => setOpen(false), [path]);
@@ -92,7 +95,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       toast.error(
         "Não foi possível salvar neste navegador. O armazenamento pode estar cheio ou bloqueado.",
       );
-    const onSyncConflict = () => toast.error(SYNC_CONFLICT_MESSAGE);
+    const onSyncConflict = () => {
+      syncDismissed.current = false;
+      setSyncChoice(true);
+    };
     window.addEventListener("saldo-persist-error", onPersistError);
     window.addEventListener("saldo-sync-conflict", onSyncConflict);
     return () => {
@@ -100,6 +106,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       window.removeEventListener("saldo-sync-conflict", onSyncConflict);
     };
   }, []);
+  useEffect(() => {
+    if (status !== "open") return;
+    void linkedFileIsNewer().then((newer) => {
+      if (newer && !syncDismissed.current) setSyncChoice(true);
+    });
+  }, [status]);
 
   const nav = (
     <nav className="flex h-full flex-col gap-6 p-4">
@@ -187,8 +199,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
               <p>
                 {status === "off"
-                  ? "Faça um backup em Relatórios. O arquivo sai criptografado com uma senha só dele, mesmo com o aplicativo sem senha. Limpar o navegador apaga o que está só neste computador."
-                  : "Faça um backup em Relatórios. Se esquecer a senha, não existe recuperação, e limpar o navegador apaga o que está só neste computador."}
+                  ? "Limpar o navegador perde o que não estiver no backup. Faça um backup em Relatórios. O arquivo sai criptografado com uma senha só dele."
+                  : "Senha esquecida ou limpar o navegador perde o que não estiver no backup. Faça um backup em Relatórios."}
               </p>
               <div className="flex gap-2">
                 <Link
@@ -211,6 +223,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             </div>
           )}
+          <SyncChoice
+            open={syncChoice}
+            onClose={() => {
+              syncDismissed.current = true;
+              setSyncChoice(false);
+            }}
+          />
           {children}
         </main>
       </div>

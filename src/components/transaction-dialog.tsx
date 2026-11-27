@@ -353,10 +353,15 @@ export function TransactionDialog({
               onChange={(e) => set("notes", e.target.value)}
             />
           </div>
-          <label className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5 text-sm">
-            Repete todo mês (aparece no calendário)
-            <Switch checked={f.recurring} onCheckedChange={(v) => set("recurring", v)} />
-          </label>
+          <div className="rounded-xl border border-border px-3 py-2.5 text-sm">
+            <label className="flex items-center justify-between">
+              Repete todo mês (aparece no calendário)
+              <Switch checked={f.recurring} onCheckedChange={(v) => set("recurring", v)} />
+            </label>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Isso não cria o lançamento dos próximos meses. A repetição só aparece no calendário.
+            </p>
+          </div>
           {overLimit && (
             <p className="text-sm text-warning">
               Essa compra passa do limite. Disponível: {brl(room)}.

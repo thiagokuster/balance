@@ -159,7 +159,7 @@ function Dashboard() {
       <>
         <PageHeader
           title="Bem-vindo ao Saldo"
-          subtitle="Seus dados ficam salvos só neste navegador."
+          subtitle="Seus dados ficam só neste navegador. Senha esquecida ou limpar o navegador perde o que não estiver no backup."
         />
         <EmptyState
           icon={Wallet}
@@ -189,6 +189,14 @@ function Dashboard() {
           }
         />
       </PageHeader>
+
+      {s.accounts.some((account) => account.type === "investimentos") &&
+        s.investments.length > 0 && (
+          <p className="mb-4 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+            Há uma conta do tipo Investimentos e também registros em Investimentos. Se for o mesmo
+            dinheiro, o patrimônio soma duas vezes. Deixe só um dos dois.
+          </p>
+        )}
 
       {alerts.length > 0 && (
         <div className="mb-4 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">

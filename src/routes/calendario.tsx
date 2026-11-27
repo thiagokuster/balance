@@ -59,7 +59,7 @@ function Page() {
     <>
       <PageHeader
         title="Calendário"
-        subtitle="Pendências, vencimentos de cartão e o que se repete todo mês."
+        subtitle="Pendências, vencimentos de cartão e o que se repete. O recorrente só aparece aqui: ele não vira um lançamento novo."
       >
         <div className="flex items-center gap-2">
           <Button

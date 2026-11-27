@@ -266,6 +266,12 @@ function Page() {
                   </SelectContent>
                 </Select>
               </div>
+              {a.type === "investimentos" && (
+                <p className="text-sm text-warning">
+                  Esta conta entra no patrimônio. O mesmo dinheiro cadastrado em Investimentos soma
+                  duas vezes.
+                </p>
+              )}
               <div className="grid gap-1.5">
                 <Label>Saldo atual (R$)</Label>
                 <Input
@@ -315,6 +321,11 @@ function Page() {
                   </div>
                   <p className="mt-4 font-medium">{x.name}</p>
                   <p className="text-xs text-muted-foreground">{ACCOUNT_LABEL[x.type]}</p>
+                  {x.type === "investimentos" && s.investments.length > 0 && (
+                    <p className="mt-2 text-xs text-warning">
+                      Se este saldo também está em Investimentos, o patrimônio soma duas vezes.
+                    </p>
+                  )}
                   <p className="mt-3 font-display text-2xl font-semibold tabular-nums">
                     {brl(accountBalance(s, x.id))}
                   </p>

@@ -46,14 +46,15 @@ export function Onboarding() {
         <h1 className="font-display text-2xl font-semibold">Proteja o Saldo</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           A senha criptografa receitas, despesas e saldos neste navegador. Ela não é enviada para
-          lugar nenhum. Se você esquecer, não existe “esqueci minha senha”: os dados deste
-          computador se perdem. Depois de entrar, faça um backup.
+          lugar nenhum. Senha esquecida ou limpar o navegador perde o que não estiver no backup.
+          Depois de entrar, faça um backup.
         </p>
         {risk ? (
           <div className="mt-5 grid gap-3">
             <p className="text-sm">
               Sem senha, qualquer pessoa com acesso a este navegador lê os lançamentos. Os dados
-              continuam só neste computador, mas ficam sem criptografia.
+              continuam só neste computador, mas ficam sem criptografia. Limpar o navegador perde o
+              que não estiver no backup.
             </p>
             <Button
               type="button"

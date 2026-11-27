@@ -215,7 +215,8 @@ function Page() {
         <div>
           <h2 className="font-display text-xl font-semibold">Metas</h2>
           <p className="text-sm text-muted-foreground">
-            Economia, reserva de emergência e compras futuras.
+            Economia, reserva de emergência e compras futuras. O valor é só um contador: não sai
+            de nenhuma conta.
           </p>
         </div>
         <Button onClick={() => setOpen(true)}>

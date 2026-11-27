@@ -183,6 +183,12 @@ function Page() {
           Novo investimento
         </Button>
       </PageHeader>
+      {s.accounts.some((account) => !account.archived && account.type === "investimentos") && (
+        <p className="mb-4 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+          Há uma conta do tipo Investimentos. O saldo dela já entra no patrimônio. Não cadastre
+          aqui o mesmo dinheiro, senão a soma acontece duas vezes.
+        </p>
+      )}
       {hasUnlinkedContributions(s) && (
         <p className="mb-4 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
           Há aportes sem conta de origem. Esse dinheiro não saiu de nenhuma conta, então o

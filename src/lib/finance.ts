@@ -9,6 +9,7 @@ import {
   readSealed,
   sealState,
   VAULT_ITERATIONS,
+  type VaultPayload,
   type VaultSession,
 } from "./vault";
 
@@ -243,6 +244,17 @@ export function update(fn: (s: FinanceState) => FinanceState) {
 export function replaceAll(s: FinanceState) {
   const parsed = parseFinanceState(s);
   update(() => parsed ?? empty);
+}
+
+/** Reads a linked backup with the open vault. A different salt returns null. */
+export async function previewLinkedVault(payload: VaultPayload): Promise<FinanceState | null> {
+  load();
+  if (!session) return null;
+  try {
+    return await readSealed(payload, session);
+  } catch {
+    return null;
+  }
 }
 export function useFinance() {
   return useSyncExternalStore(
@@ -553,11 +565,11 @@ function movementCents(
   after?: string,
 ) {
   return (items ?? [])
-    .filter((item) => item.date <= until && (after === undefined || item.date > after))
+    .filter((item) => item.date <= until && (after === undefined || item.date >= after))
     .reduce((total, item) => total + cents(item.amount), 0);
 }
 
-/** Latest manual valuation, plus aportes and minus resgates after that snapshot. */
+/** Latest manual valuation, plus aportes and minus resgates on or after that snapshot. */
 export function investmentValue(inv: Investment, until = "9999-12-31") {
   const history = inv.history
     .filter((x) => x.date <= until)
