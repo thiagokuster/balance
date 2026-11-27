@@ -119,10 +119,12 @@ test("dois navegadores usam a mesma pasta e um não apaga a versão do outro", a
     await movement.locator('input[inputmode="decimal"]').fill("3,00");
     await movement.getByRole("combobox").filter({ hasText: "Escolha" }).click();
     await pageB.getByRole("option", { name: "Alimentação" }).click();
+    const beforePurchase = fs.readFileSync(file, "utf8");
     await movement.getByRole("button", { name: "Adicionar" }).click();
     await expect(pageB.getByText("Padaria do segundo")).toBeVisible();
-    const written = writes.count;
-    await expect.poll(() => writes.count, { timeout: 60_000 }).toBeGreaterThan(written);
+    await expect
+      .poll(() => fs.readFileSync(file, "utf8") !== beforePurchase, { timeout: 60_000 })
+      .toBe(true);
     const afterSecond = fs.readFileSync(file, "utf8");
 
     await pageA.getByRole("link", { name: "Dashboard" }).click();
