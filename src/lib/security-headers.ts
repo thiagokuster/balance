@@ -1,5 +1,9 @@
 /** Response headers for ASVS 5.0 web frontend controls. Production CSP stays strict; Vite HMR needs a looser policy. */
-export function securityHeaders(requestUrl: string, isProd: boolean): Record<string, string> {
+export function securityHeaders(
+  requestUrl: string,
+  isProd: boolean,
+  scriptNonce?: string,
+): Record<string, string> {
   let https = false;
   try {
     https = new URL(requestUrl).protocol === "https:";
@@ -7,7 +11,7 @@ export function securityHeaders(requestUrl: string, isProd: boolean): Record<str
     https = false;
   }
   const headers: Record<string, string> = {
-    "Content-Security-Policy": contentSecurityPolicy(isProd),
+    "Content-Security-Policy": contentSecurityPolicy(isProd, scriptNonce),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "X-Frame-Options": "DENY",
@@ -21,8 +25,10 @@ export function securityHeaders(requestUrl: string, isProd: boolean): Record<str
   return headers;
 }
 
-function contentSecurityPolicy(isProd: boolean) {
-  const script = isProd ? "script-src 'self'" : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
+function contentSecurityPolicy(isProd: boolean, scriptNonce?: string) {
+  const script = isProd
+    ? `script-src 'self'${scriptNonce ? ` 'nonce-${scriptNonce}'` : ""}`
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
   const connect = isProd ? "connect-src 'self'" : "connect-src 'self' ws: wss: http: https:";
   return [
     "default-src 'self'",
@@ -39,13 +45,34 @@ function contentSecurityPolicy(isProd: boolean) {
   ].join("; ");
 }
 
-export function withSecurityHeaders(response: Response, request: Request, isProd: boolean) {
+export function createScriptNonce() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+/** Lets the framework's inline startup script run without opening every inline script. */
+export function stampInlineScriptNonce(html: string, nonce: string) {
+  return html.replace(/<script\b([^>]*)>/gi, (full, attrs: string) => {
+    if (/\bsrc\s*=/i.test(attrs) || /\bnonce\s*=/i.test(attrs)) return full;
+    return `<script nonce="${nonce}"${attrs}>`;
+  });
+}
+
+export async function withSecurityHeaders(response: Response, request: Request, isProd: boolean) {
   const headers = new Headers(response.headers);
-  for (const [name, value] of Object.entries(securityHeaders(request.url, isProd)))
+  const isHtml = (headers.get("content-type") ?? "").includes("text/html");
+  const scriptNonce = isProd && isHtml ? createScriptNonce() : undefined;
+  let body: BodyInit | null = response.body;
+  if (scriptNonce) {
+    body = stampInlineScriptNonce(await response.text(), scriptNonce);
+    headers.delete("content-length");
+  }
+  for (const [name, value] of Object.entries(securityHeaders(request.url, isProd, scriptNonce)))
     headers.set(name, value);
-  if ((headers.get("content-type") ?? "").includes("text/html"))
-    headers.set("Cache-Control", "no-store");
-  return new Response(response.body, {
+  if (isHtml) headers.set("Cache-Control", "no-store");
+  return new Response(body, {
     status: response.status,
     statusText: response.statusText,
     headers,

@@ -13,7 +13,7 @@ import {
 } from "./finance";
 import { parseFinanceState } from "./finance-schema";
 import { readBackup } from "./export";
-import { securityHeaders } from "./security-headers";
+import { securityHeaders, stampInlineScriptNonce, withSecurityHeaders } from "./security-headers";
 import { renderErrorPage } from "./error-page";
 import { createSession, legacyPasswordMatches, openState, sealState } from "./vault";
 
@@ -198,5 +198,35 @@ describe("saída e cabeçalhos", () => {
     expect(http["X-Robots-Tag"]).toBe("noindex");
     expect(http["Strict-Transport-Security"]).toBeUndefined();
     expect(http["Content-Security-Policy"]).toContain("unsafe-eval");
+  });
+
+  it("autoriza só o script de arranque com um nonce, sem liberar script solto", () => {
+    const policy = securityHeaders("https://saldo.local/", true, "abc123");
+    const script = policy["Content-Security-Policy"]
+      .split("; ")
+      .find((part) => part.startsWith("script-src"));
+    expect(script).toBe("script-src 'self' 'nonce-abc123'");
+    const html = stampInlineScriptNonce(
+      '<script src="/app.js"></script><script data-x="">start</script>',
+      "abc123",
+    );
+    expect(html).toContain('<script src="/app.js"></script>');
+    expect(html).toContain('<script nonce="abc123" data-x="">start</script>');
+  });
+
+  it("coloca o mesmo nonce no html e na política de produção", async () => {
+    const response = await withSecurityHeaders(
+      new Response('<script src="/a.js"></script><script>boot()</script>', {
+        headers: { "content-type": "text/html; charset=utf-8" },
+      }),
+      new Request("https://saldo.local/"),
+      true,
+    );
+    const html = await response.text();
+    const policy = response.headers.get("content-security-policy") ?? "";
+    const nonce = /'nonce-([A-Za-z0-9_-]+)'/.exec(policy)?.[1];
+    expect(nonce).toBeTruthy();
+    expect(html).toContain(`<script nonce="${nonce}">boot()</script>`);
+    expect(html).toContain('<script src="/a.js"></script>');
   });
 });
